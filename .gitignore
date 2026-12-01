@@ -1,0 +1,17 @@
+﻿# Thư viện Node.js
+node_modules/
+
+# Dữ liệu runtime & thông tin nhạy cảm (API Key, mật khẩu, lịch sử đơn)
+data/database.json
+
+# Ảnh QR & manifest sinh tự động theo từng máy/Ngrok
+public/qrcodes/
+
+# Biến môi trường & log
+.env
+.env.*
+*.log
+
+# File hệ điều hành
+Thumbs.db
+.DS_Store

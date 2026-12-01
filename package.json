@@ -1,0 +1,29 @@
+{
+  "name": "qr-food-ordering-system",
+  "version": "1.0.0",
+  "description": "Hệ thống quét mã QR gọi món ăn nhà hàng - Realtime với Node.js, Express và Socket.io",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "generate-qr": "node scripts/generate_qr.js",
+    "online": "node scripts/online.js"
+  },
+  "keywords": [
+    "qr-code",
+    "restaurant",
+    "food-ordering",
+    "socketio",
+    "express"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "localtunnel": "^2.0.2",
+    "mysql2": "^3.24.6",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

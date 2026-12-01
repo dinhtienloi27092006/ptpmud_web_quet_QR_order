@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ Thống Quản Trị Nhà Hàng - Admin Portal</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+
+  <!-- ========================================== -->
+  <!-- LOGIN VIEW OVERLAY (IF NOT AUTHENTICATED) -->
+  <!-- ========================================== -->
+  <div class="login-wrapper" id="loginScreen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>Quản Trị Nhà Hàng</h2>
+        <p>Đăng nhập hệ thống quản lý gọi món & thu ngân</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="username"><i class="fa-solid fa-user"></i> Tên đăng nhập</label>
+          <input type="text" id="username" class="form-control" value="admin" placeholder="Nhập username..." required>
+        </div>
+        <div class="form-group">
+          <label for="password"><i class="fa-solid fa-lock"></i> Mật khẩu</label>
+          <input type="password" id="password" class="form-control" value="admin123" placeholder="Nhập password..." required>
+        </div>
+
+        <div class="login-hint">
+          <i class="fa-solid fa-circle-info"></i> Tài khoản mẫu: <strong>admin</strong> | Mật khẩu: <strong>admin123</strong>
+        </div>
+
+        <button type="submit" class="btn-login" id="loginSubmitBtn">
+          <span>Đăng Nhập Quản Trị</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MAIN ADMIN DASHBOARD                       -->
+  <!-- ========================================== -->
+  <div class="admin-layout" id="adminDashboard" style="display: none;">
+    
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fa-solid fa-utensils"></i></div>
+        <div class="brand-text">
+          <h3>Ẩm Thực Việt</h3>
+          <span>Admin Portal</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="tab-tables" id="tabBtnTables">
+          <i class="fa-solid fa-table-cells"></i>
+          <span>Quản Lý Bàn & Đơn Gọi</span>
+          <span class="nav-badge" id="activeTablesCountBadge">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-menu" id="tabBtnMenu">
+          <i class="fa-solid fa-bowl-food"></i>
+          <span>Chỉnh Sửa Thực Đơn</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-shifts" id="tabBtnShifts">
+          <i class="fa-solid fa-cash-register"></i>
+          <span>Quản Lý Ca & Két Tiền</span>
+          <span class="nav-badge" id="shiftNavBadge" style="display: none; background: #22c55e;">ON</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-revenue" id="tabBtnRevenue">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Doanh Thu & Lịch Sử</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-qr" id="tabBtnQr">
+          <i class="fa-solid fa-qrcode"></i>
+          <span>Tạo & In Mã QR Bàn</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-accounts" id="tabBtnAccounts">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Tài Khoản & Cửa Hàng</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-settings" id="tabBtnSettings">
+          <i class="fa-solid fa-gear"></i>
+          <span>Cài Đặt & AI</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar"><i class="fa-solid fa-user-tie"></i></div>
+          <div class="user-details">
+            <strong id="adminUserName">Quản Trị Viên</strong>
+            <span id="adminStoreName" style="color: #94a3b8; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; display: block;">Cơ sở chính</span>
+          </div>
+        </div>
+        <button class="btn-logout" id="logoutBtn" title="Đăng xuất">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN BODY -->
+    <main class="admin-main">
+      
+      <!-- TOP NAVBAR -->
+      <header class="top-navbar">
+        <div class="nav-left">
+          <h2 class="page-title" id="adminPageTitle">Quản Lý Bàn & Đơn Gọi Món</h2>
+          <span class="connection-status">
+            <span class="live-dot"></span> Realtime Trực Tuyến
+          </span>
+        </div>
+
+        <div class="nav-right">
+          <button class="btn-audio-toggle" id="audioToggleBtn" title="Bật/Tắt chuông báo đơn mới">
+            <i class="fa-solid fa-bell"></i>
+            <span id="audioStatusText">Chuông: Bật</span>
+          </button>
+
+          <a href="/?table=1" target="_blank" class="btn-open-client" title="Mở web menu khách hàng để thử">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <span>Mở Web Khách (Bàn 1)</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- CONTENT PANELS -->
+      <div class="content-container">
+
+        <!-- ============================================== -->
+        <!-- TAB 1: LIVE TABLES & ACTIVE ORDERS             -->
+        <!-- ============================================== -->
+        <section class="tab-panel active" id="tab-tables">
+          
+          <!-- Summary Cards -->
+          <div class="stats-mini-row">
+            <div class="stat-mini-card">
+              <div class="stat-icon icon-orange"><i class="fa-solid fa-bell-concierge"></i></div>
+              <div class="stat-content">
+                <span class="stat-label">Bàn đang có khách gọi món</span>
+                <strong class="stat-value" id="statOccupiedTables">0 bàn</strong>
+              </div>
+            </div>
+
+            <div class="stat-mini-card">
+              <div class="stat-icon icon-green"><i class="fa-solid fa-coins"></i></div>
+              <div class="stat-content">
+                <span class="stat-label">Tạm tính bàn đang phục vụ</span>
+                <strong class="stat-value" id="statActiveRevenue">0 ₫</strong>
+              </div>
+            </div>
+
+            <div class="stat-mini-card">
+              <div class="stat-icon icon-blue"><i class="fa-solid fa-calendar-check"></i></div>
+              <div class="stat-content">
+                <span class="stat-label">Doanh thu thanh toán hôm nay</span>
+                <strong class="stat-value" id="statTodayRevenue">0 ₫</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Filter & Actions -->
+          <div class="panel-header-bar">
+            <div class="filter-pills">
+              <button class="pill-btn active" data-filter="all" onclick="filterTables('all')">Tất cả bàn</button>
+              <button class="pill-btn" data-filter="active" onclick="filterTables('active')">Có khách gọi món</button>
+              <button class="pill-btn" data-filter="empty" onclick="filterTables('empty')">Bàn trống</button>
+            </div>
+
+            <div class="panel-tools">
+              <button class="btn-refresh" onclick="loadActiveOrders()" title="Làm mới dữ liệu">
+                <i class="fa-solid fa-rotate"></i> Làm mới
+              </button>
+            </div>
+          </div>
+
+          <!-- Tables Grid -->
+          <div class="tables-grid" id="tablesGrid">
+            <!-- Dynamically populated tables (Table 1 to 20 or more) -->
+          </div>
+
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 2: MENU MANAGEMENT (CRUD)                  -->
+        <!-- ============================================== -->
+        <section class="tab-panel" id="tab-menu">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Danh Sách Thực Đơn Nhà Hàng</h3>
+              <p class="section-desc">Thêm món mới, cập nhật giá, hình ảnh hoặc trạng thái còn/hết món</p>
+            </div>
+
+            <div class="panel-tools">
+              <button class="btn-primary" id="openAddFoodModalBtn">
+                <i class="fa-solid fa-plus"></i> Thêm Món Mới
+              </button>
+            </div>
+          </div>
+
+          <!-- Category filter chips for menu editor -->
+          <div class="admin-cat-filters" id="adminMenuCatFilters">
+            <!-- dynamic categories -->
+          </div>
+
+          <!-- Menu Table -->
+          <div class="data-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">Hình ảnh</th>
+                  <th>Tên món ăn</th>
+                  <th>Phân loại</th>
+                  <th>Đơn giá</th>
+                  <th>Trạng thái</th>
+                  <th style="text-align: right; width: 160px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="menuTableBody">
+                <!-- Dynamically populated menu rows -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 3: SHIFT MANAGEMENT & CASH DRAWER          -->
+        <!-- ============================================== -->
+        <section class="tab-panel" id="tab-shifts">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Quản Lý Ca Làm Việc & Két Tiền</h3>
+              <p class="section-desc">Theo dõi mở ca, chốt ca, kiểm đếm tiền mặt thực tế trong két và bàn giao ca</p>
+            </div>
+            <div class="panel-tools">
+              <button class="btn-primary" id="tabShiftTopActionBtn" onclick="onShiftTopActionClick()">
+                <i class="fa-solid fa-door-open"></i> Mở Ca Làm Việc Mới
+              </button>
+            </div>
+          </div>
+
+          <!-- 1. LIVE SHIFT STATUS WIDGET -->
+          <div class="shift-control-card" id="shiftControlCard">
+            <!-- Dynamically populated by renderShiftWidget() -->
+          </div>
+
+          <!-- 2. SHIFTS HISTORY TABLE -->
+          <div class="panel-header-bar" style="margin-top: 24px;">
+            <div>
+              <h3>Lịch Sử Các Ca Làm Việc Đã Chốt</h3>
+              <p class="section-desc">Danh sách biên bản chốt ca, doanh thu ca và đối soát hao hụt két</p>
+            </div>
+          </div>
+
+          <div class="data-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã Ca</th>
+                  <th>Thu Ngân</th>
+                  <th>Thời Gian Ca</th>
+                  <th>Tiền Đầu Ca</th>
+                  <th>Doanh Thu Ca</th>
+                  <th>Tiền Thực Két</th>
+                  <th>Hao Hụt / Thừa</th>
+                  <th style="text-align: right; width: 120px;">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="tabShiftsHistoryTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 4: REVENUE & PAYMENT HISTORY               -->
+        <!-- ============================================== -->
+        <section class="tab-panel" id="tab-revenue">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Báo Cáo Doanh Thu & Lịch Sử Thanh Toán</h3>
+              <p class="section-desc">Thống kê chi tiết doanh thu theo ngày, món ăn bán chạy và danh sách hóa đơn</p>
+            </div>
+          </div>
+
+          <!-- BỘ LỌC DOANH THU & LỊCH SỬ (FILTER BAR) -->
+          <div class="revenue-filter-card">
+            <div class="filter-header-row">
+              <div class="filter-tabs">
+                <button class="filter-tab-btn active" id="btnFilterDay" onclick="setRevenueFilterMode('day')">
+                  <i class="fa-solid fa-calendar-day"></i> Xem Theo Ngày
+                </button>
+                <button class="filter-tab-btn" id="btnFilterShift" onclick="setRevenueFilterMode('shift')">
+                  <i class="fa-solid fa-user-clock"></i> Xem Theo Ca
+                </button>
+                <button class="filter-tab-btn" id="btnFilterAll" onclick="setRevenueFilterMode('all')">
+                  <i class="fa-solid fa-list-check"></i> Toàn Bộ Lịch Sử
+                </button>
+              </div>
+
+              <div class="filter-controls-area">
+                <!-- Day mode controls -->
+                <div class="filter-group" id="dayFilterControls">
+                  <div class="quick-date-pills">
+                    <button class="btn-pill active" id="pillToday" onclick="setQuickDate('today')">Hôm nay</button>
+                    <button class="btn-pill" id="pillYesterday" onclick="setQuickDate('yesterday')">Hôm qua</button>
+                    <button class="btn-pill" id="pill7Days" onclick="setQuickDate('last7days')">7 ngày qua</button>
+                  </div>
+                  <div class="date-picker-wrap">
+                    <i class="fa-regular fa-calendar"></i>
+                    <input type="date" id="revenueDateInput" class="form-control-sm" onchange="onRevenueDateChange()">
+                  </div>
+                </div>
+
+                <!-- Shift mode controls -->
+                <div class="filter-group" id="shiftFilterControls" style="display: none;">
+                  <label for="revenueShiftSelect" style="font-size: 0.85rem; font-weight: 600; color: #475569;">
+                    <i class="fa-solid fa-clock"></i> Chọn ca làm việc:
+                  </label>
+                  <select id="revenueShiftSelect" class="form-control-sm" style="min-width: 270px;" onchange="onRevenueShiftChange()">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="filter-current-label" id="filterStatusLabel">
+              <span><i class="fa-solid fa-circle-dot" style="color: #ea580c; font-size: 0.75rem;"></i> Đang xem báo cáo: <strong id="filterStatusText">Hôm nay</strong></span>
+            </div>
+          </div>
+
+          <!-- 3. TỔNG QUAN DOANH THU THEO BỘ LỌC (4 KPI CARDS) -->
+          <div class="revenue-kpi-grid">
+            <div class="kpi-card total-kpi">
+              <div class="kpi-icon"><i class="fa-solid fa-sack-dollar"></i></div>
+              <div class="kpi-content">
+                <p>Tổng Doanh Thu</p>
+                <h3 id="kpiTotalRevenue">0 ₫</h3>
+                <span class="kpi-sub" id="kpiTotalSubtitle">0 hóa đơn</span>
+              </div>
+            </div>
+
+            <div class="kpi-card cash-kpi">
+              <div class="kpi-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+              <div class="kpi-content">
+                <p>Thu Tiền Mặt</p>
+                <h3 id="kpiCashRevenue">0 ₫</h3>
+                <span class="kpi-sub" id="kpiCashCount">0 hóa đơn tiền mặt</span>
+              </div>
+            </div>
+
+            <div class="kpi-card transfer-kpi">
+              <div class="kpi-icon"><i class="fa-solid fa-building-columns"></i></div>
+              <div class="kpi-content">
+                <p>Thu Chuyển Khoản (VietQR)</p>
+                <h3 id="kpiTransferRevenue">0 ₫</h3>
+                <span class="kpi-sub" id="kpiTransferCount">0 hóa đơn chuyển khoản</span>
+              </div>
+            </div>
+
+            <div class="kpi-card bills-kpi">
+              <div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div>
+              <div class="kpi-content">
+                <p>Tổng Số Hóa Đơn</p>
+                <h3 id="kpiTotalBills">0 đơn</h3>
+                <span class="kpi-sub" id="kpiAvgBill">TB: 0 ₫ / đơn</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. DANH SÁCH MÓN ĐÃ BÁN TRONG KỲ (SOLD ITEMS LIST) -->
+          <div class="data-card" style="margin-top: 22px;">
+            <div class="data-card-header">
+              <div class="card-header-title">
+                <i class="fa-solid fa-utensils" style="color: #ea580c;"></i>
+                <h4>Thống Kê Món Đã Bán Trong Kỳ</h4>
+                <span class="badge-count" id="soldItemsCountBadge">0 món</span>
+              </div>
+              <button class="btn-subtle" onclick="toggleSoldItemsTable()" id="toggleSoldItemsBtn">
+                <i class="fa-solid fa-chevron-up"></i> Thu gọn
+              </button>
+            </div>
+            <div id="soldItemsTableWrap" style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>Tên Món Ăn</th>
+                    <th>Đơn Giá</th>
+                    <th>Số Lượng Bán</th>
+                    <th>Tổng Doanh Thu Món</th>
+                    <th style="width: 140px;">Tỷ Trọng</th>
+                  </tr>
+                </thead>
+                <tbody id="soldItemsTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 5. DANH SÁCH HÓA ĐƠN CHI TIẾT (PAYMENT HISTORY TABLE) -->
+          <div class="panel-header-bar" style="margin-top: 24px;">
+            <div>
+              <h3>Lịch Sử Thanh Toán Chi Tiết</h3>
+              <p class="section-desc" id="historyTableSubTitle">Danh sách hóa đơn thanh toán tương ứng với bộ lọc</p>
+            </div>
+          </div>
+
+          <div class="data-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã Hóa Đơn</th>
+                  <th>Bàn</th>
+                  <th>Thời gian</th>
+                  <th>Món đã đặt</th>
+                  <th>Phương thức</th>
+                  <th>Tổng tiền</th>
+                  <th style="text-align: right; width: 120px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 4: QR CODE GENERATOR FOR TABLES            -->
+        <!-- ============================================== -->
+        <section class="tab-panel" id="tab-qr">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Tạo & In Mã QR Cho Bàn Ăn</h3>
+              <p class="section-desc">Khách hàng quét mã QR trên bàn để được chuyển hướng vào menu gọi món</p>
+            </div>
+
+            <div class="panel-tools">
+              <a href="/print-qr.html" target="_blank" class="btn-primary" style="text-decoration: none;">
+                <i class="fa-solid fa-images"></i> Xem & In Trọn Bộ Mã QR Các Bàn (Khổ A4)
+              </a>
+            </div>
+          </div>
+
+          <div class="qr-management-card">
+            <div class="qr-controls">
+              <div class="form-group" style="max-width: 250px;">
+                <label for="qrTableSelect"><i class="fa-solid fa-chair"></i> Chọn số bàn cần tạo QR:</label>
+                <select id="qrTableSelect" class="form-control" onchange="generateQrForSelectedTable()">
+                  <!-- Options 1 to 30 -->
+                </select>
+              </div>
+
+              <div class="qr-actions">
+                <button class="btn-primary" onclick="printCurrentQr()">
+                  <i class="fa-solid fa-print"></i> In Mã QR Này
+                </button>
+                <a id="testTableUrlBtn" href="#" target="_blank" class="btn-secondary">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Menu Bàn Này Thử
+                </a>
+              </div>
+            </div>
+
+            <div class="qr-display-container">
+              <div class="qr-preview-box" id="qrPrintArea">
+                <div class="qr-print-header">
+                  <h4>🍽️ NHÀ HÀNG ẨM THỰC VIỆT</h4>
+                  <p>Quét mã để xem menu & gọi món</p>
+                </div>
+
+                <div class="qr-canvas-box">
+                  <img id="qrImageElement" src="" alt="Mã QR Bàn">
+                </div>
+
+                <div class="qr-print-footer">
+                  <h2 id="qrTableLabel">BÀN 01</h2>
+                  <p id="qrUrlDisplay">http://localhost:3000/?table=1</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 6: ADMIN ACCOUNTS & STORE MANAGEMENT       -->
+        <!-- ============================================== -->
+        <section class="tab-panel" id="tab-accounts">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Quản Lý Tài Khoản Admin & Cửa Hàng</h3>
+              <p class="section-desc">Phân quyền tài khoản quản trị riêng biệt cho từng cơ sở, chi nhánh hoặc quản lý ca</p>
+            </div>
+            <div class="panel-tools">
+              <button class="btn-primary" onclick="openAddAccountModal()">
+                <i class="fa-solid fa-user-plus"></i> Thêm Tài Khoản Admin Mới
+              </button>
+            </div>
+          </div>
+
+          <div class="alert-info-box" style="margin-bottom: 20px;">
+            <i class="fa-solid fa-store" style="font-size: 1.2rem;"></i>
+            <div>
+              <strong>Hệ thống chuỗi cửa hàng / Chi nhánh:</strong> Mỗi cửa hàng có thể có một tài khoản Admin đăng nhập riêng. Admin của từng cửa hàng có thể quản trị thực đơn, gọi món và mở/chốt ca độc lập.
+            </div>
+          </div>
+
+          <div class="data-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th>Tên Đăng Nhập</th>
+                  <th>Họ Tên Quản Lý</th>
+                  <th>Tên Cửa Hàng / Chi Nhánh</th>
+                  <th>Vai Trò</th>
+                  <th>Ngày Tạo</th>
+                  <th style="text-align: right; width: 150px;">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="adminAccountsTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 7: SETTINGS & AI CONFIG -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Cài Đặt Hệ Thống & Trợ Lý AI</h3>
+              <p>Cấu hình khóa Google Gemini AI và thông tin nhà hàng</p>
+            </div>
+            <button class="btn-primary" onclick="saveAdminSettings()">
+              <i class="fa-solid fa-floppy-disk"></i> Lưu Thay Đổi
+            </button>
+          </div>
+
+          <div class="admin-card" style="padding: 24px; background: #fff; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+              </div>
+              <div>
+                <h4 style="font-size: 1.1rem; font-weight: 800; margin: 0;">Trợ Lý Ẩm Thực AI (Gemini Flash)</h4>
+                <p style="font-size: 0.85rem; color: #64748b; margin: 2px 0 0 0;">Tự động gợi ý combo món theo ngân sách và khẩu vị khách hàng</p>
+              </div>
+            </div>
+
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; color: #166534; font-size: 0.9rem; display: flex; align-items: center; gap: 10px;">
+              <i class="fa-solid fa-circle-check" style="font-size: 1.1rem; color: #16a34a;"></i>
+              <span>Hệ thống luôn sẵn sàng 100% với <strong>Bộ Phối Món Thông Minh tích hợp</strong>. Bạn có thể dán thêm <strong>Gemini API Key</strong> để AI phân tích chuyên sâu và sáng tạo hơn.</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label for="settingGeminiKey" style="font-weight: 700; display: block; margin-bottom: 6px;">
+                <i class="fa-solid fa-key"></i> Google Gemini API Key:
+              </label>
+              <input type="password" id="settingGeminiKey" class="form-control" placeholder="Dán mã API Key bắt đầu bằng AIzaSy... (hoặc để trống để dùng AI tích hợp)" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              <p style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">
+                💡 Nhận API Key miễn phí 100% tại: <a href="https://aistudio.google.com/" target="_blank" style="color: #6366f1; font-weight: 700;">Google AI Studio (aistudio.google.com)</a>
+              </p>
+            </div>
+          </div>
+
+          <div class="admin-card" style="padding: 24px; background: #fff; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">
+              <i class="fa-solid fa-store"></i> Thông Tin Nhà Hàng & Thanh Toán
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px;">
+              <div class="form-group">
+                <label style="font-weight: 700; display: block; margin-bottom: 6px;">Tên Nhà Hàng:</label>
+                <input type="text" id="settingRestaurantName" class="form-control" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              </div>
+              <div class="form-group">
+                <label style="font-weight: 700; display: block; margin-bottom: 6px;">Hotline:</label>
+                <input type="text" id="settingHotline" class="form-control" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label style="font-weight: 700; display: block; margin-bottom: 6px;">Địa Chỉ Quán:</label>
+              <input type="text" id="settingAddress" class="form-control" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+              <div class="form-group">
+                <label style="font-weight: 700; display: block; margin-bottom: 6px;">Ngân Hàng (VietQR):</label>
+                <input type="text" id="settingBankName" class="form-control" placeholder="MBBank, VCB, Techcom..." style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              </div>
+              <div class="form-group">
+                <label style="font-weight: 700; display: block; margin-bottom: 6px;">Số Tài Khoản:</label>
+                <input type="text" id="settingBankAcc" class="form-control" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              </div>
+              <div class="form-group">
+                <label style="font-weight: 700; display: block; margin-bottom: 6px;">Tên Chủ Tài Khoản:</label>
+                <input type="text" id="settingBankHolder" class="form-control" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CHECKOUT & PAYMENT                  -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="checkoutModal">
+    <div class="admin-modal checkout-modal">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-cash-register"></i>
+          <div>
+            <h3 id="checkoutModalTitle">Thanh Toán - Bàn 01</h3>
+            <span class="sub-text" id="checkoutCreatedAt">Thời gian vào bàn: --</span>
+          </div>
+        </div>
+        <button class="close-modal-btn" onclick="closeCheckoutModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        
+        <!-- Order Items Detail -->
+        <div class="checkout-items-section">
+          <h4>Danh sách món khách đã gọi:</h4>
+          <div class="checkout-items-list" id="checkoutItemsList">
+            <!-- items -->
+          </div>
+        </div>
+
+        <!-- Payment Method Selection -->
+        <div class="payment-method-section">
+          <h4>Chọn Phương Thức Thanh Toán:</h4>
+          <div class="method-cards-grid">
+            <label class="method-card">
+              <input type="radio" name="payMethod" value="cash" checked onchange="handlePaymentMethodChange('cash')">
+              <div class="method-content">
+                <i class="fa-solid fa-money-bill-wave icon-cash"></i>
+                <strong>Tiền mặt</strong>
+                <span>Thanh toán tại quầy</span>
+              </div>
+            </label>
+
+            <label class="method-card">
+              <input type="radio" name="payMethod" value="transfer" onchange="handlePaymentMethodChange('transfer')">
+              <div class="method-content">
+                <i class="fa-solid fa-qrcode icon-qr"></i>
+                <strong>Chuyển khoản</strong>
+                <span>Quét mã VietQR</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Dynamic Payment Details -->
+        <!-- 1. Cash Details -->
+        <div class="payment-dynamic-box" id="cashPaymentBox">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Khách đưa (VNĐ):</label>
+              <input type="number" id="cashReceivedInput" class="form-control" placeholder="Nhập số tiền..." oninput="calculateCashChange()">
+            </div>
+            <div class="form-group">
+              <label>Tiền thối lại cho khách:</label>
+              <input type="text" id="cashChangeDisplay" class="form-control" readonly value="0 ₫" style="font-weight: 700; color: #16a34a; background: #f0fdf4;">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Transfer / VietQR Details -->
+        <div class="payment-dynamic-box" id="transferPaymentBox" style="display: none;">
+          <div class="vietqr-box">
+            <div class="vietqr-img-wrap">
+              <img id="vietqrImage" src="" alt="Mã QR Chuyển Khoản">
+            </div>
+            <div class="vietqr-info">
+              <p><strong>Ngân hàng:</strong> <span id="vietqrBankName">MBBank</span></p>
+              <p><strong>Số tài khoản:</strong> <span id="vietqrAccountNo" style="font-family: monospace; font-size: 1.05rem; font-weight: 800; color: #4338ca;">0865944975</span></p>
+              <p><strong>Chủ tài khoản:</strong> <span id="vietqrAccountHolder" style="font-weight: 700;">DINH TIEN LOI</span></p>
+              <p><strong>Số tiền:</strong> <span id="vietqrAmount" style="color: #ea580c; font-weight: 800;">0 ₫</span></p>
+              <p><strong>Nội dung:</strong> <span id="vietqrContent" style="font-weight: 700; color: #0f172a;">THANH TOAN BAN 01</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Breakdown -->
+        <div class="checkout-summary-box">
+          <div class="summary-line">
+            <span>Tổng tiền món ăn:</span>
+            <span id="checkoutSubtotal">0 ₫</span>
+          </div>
+          <div class="summary-line">
+            <span>Giảm giá (nếu có):</span>
+            <input type="number" id="checkoutDiscountInput" style="width: 120px; text-align: right; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;" value="0" oninput="updateFinalPaymentAmount()">
+          </div>
+          <div class="summary-line total-highlight">
+            <span>TỔNG THANH TOÁN:</span>
+            <strong id="checkoutFinalAmount">0 ₫</strong>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeCheckoutModal()">Hủy Bỏ</button>
+        <button class="btn-success" id="confirmPaymentBtn" onclick="submitTablePayment()">
+          <i class="fa-solid fa-check"></i> Xác Nhận Thanh Toán Hoàn Tất
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ADD / EDIT MENU ITEM                -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="menuItemModal">
+    <div class="admin-modal">
+      <div class="modal-header">
+        <h3 id="menuModalTitle">Thêm Món Ăn Mới</h3>
+        <button class="close-modal-btn" onclick="closeMenuModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="menuItemForm">
+        <div class="modal-body">
+          <input type="hidden" id="editFoodId">
+
+          <div class="form-group">
+            <label for="foodNameInput"><i class="fa-solid fa-bowl-food"></i> Tên món ăn (*):</label>
+            <input type="text" id="foodNameInput" class="form-control" placeholder="Ví dụ: Lẩu Thái Hải Sản" required>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="foodCategorySelect"><i class="fa-solid fa-tags"></i> Phân loại (*):</label>
+              <select id="foodCategorySelect" class="form-control" required>
+                <!-- Dynamic categories -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="foodPriceInput"><i class="fa-solid fa-dong-sign"></i> Giá bán (VNĐ) (*):</label>
+              <input type="number" id="foodPriceInput" class="form-control" placeholder="Ví dụ: 150000" min="0" step="1000" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="foodImageInput"><i class="fa-solid fa-image"></i> Link hình ảnh (URL):</label>
+            <input type="url" id="foodImageInput" class="form-control" placeholder="https://images.unsplash.com/...">
+            <span class="sub-hint">Mẹo: Có thể dán link ảnh từ Unsplash hoặc để trống sẽ dùng ảnh mặc định.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="foodDescInput"><i class="fa-solid fa-align-left"></i> Mô tả chi tiết món ăn:</label>
+            <textarea id="foodDescInput" class="form-control" rows="3" placeholder="Thành phần, hương vị đặc sắc của món..."></textarea>
+          </div>
+
+          <div class="form-checkbox-row">
+            <label class="custom-checkbox">
+              <input type="checkbox" id="foodAvailableInput" checked>
+              <span>Còn hàng (Cho phép khách gọi)</span>
+            </label>
+
+            <label class="custom-checkbox">
+              <input type="checkbox" id="foodPopularInput">
+              <span>Đánh dấu món bán chạy (Hot)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeMenuModal()">Hủy</button>
+          <button type="submit" class="btn-primary" id="saveMenuItemBtn">
+            <i class="fa-solid fa-floppy-disk"></i> Lưu Món Ăn
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: BILL DETAIL (BẢNG CHI TIẾT HÓA ĐƠN)  -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="billDetailModal">
+    <div class="admin-modal" style="max-width: 650px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-receipt" style="color: #ea580c;"></i>
+          <h3 id="billModalTitle">Chi Tiết Hóa Đơn #BILL_...</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeBillDetailModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body" id="billDetailPrintableArea">
+        <!-- Store info header for print/view -->
+        <div class="bill-receipt-header">
+          <h3 id="receiptRestaurantName">NHÀ HÀNG KỸ THUẬT MẬT MÃ</h3>
+          <p id="receiptAddress">141 Chiến Thắng, Thanh Xuân, Hà Nội</p>
+          <p id="receiptHotline">Hotline: 0865944975</p>
+          <div class="receipt-divider"></div>
+          <h4>PHIẾU THANH TOÁN</h4>
+        </div>
+
+        <!-- Meta info -->
+        <div class="bill-meta-grid">
+          <div><strong>Mã hóa đơn:</strong> <span id="billMetaId">#...</span></div>
+          <div><strong>Bàn ăn:</strong> <span id="billMetaTable" style="color: #ea580c; font-weight: 700;">Bàn ...</span></div>
+          <div><strong>Thời gian thanh toán:</strong> <span id="billMetaTime">...</span></div>
+          <div><strong>Thu ngân:</strong> <span id="billMetaCashier">...</span></div>
+          <div><strong>Hình thức:</strong> <span id="billMetaMethodBadge">...</span></div>
+          <div><strong>Trạng thái:</strong> <span class="badge-success-tag">Đã thanh toán</span></div>
+        </div>
+
+        <!-- Items Table -->
+        <div style="margin-top: 16px;">
+          <table class="receipt-items-table">
+            <thead>
+              <tr>
+                <th style="width: 35px; text-align: center;">#</th>
+                <th>Tên món ăn</th>
+                <th style="text-align: right; width: 85px;">Đơn giá</th>
+                <th style="text-align: center; width: 45px;">SL</th>
+                <th style="text-align: right; width: 100px;">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody id="billItemsTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Financial breakdown -->
+        <div class="receipt-summary-box">
+          <div class="receipt-sum-row">
+            <span>Tiền món ăn:</span>
+            <span id="billOriginalAmount">0 ₫</span>
+          </div>
+          <div class="receipt-sum-row" id="billDiscountRow">
+            <span>Giảm giá:</span>
+            <span id="billDiscountAmount" style="color: #ea580c;">- 0 ₫</span>
+          </div>
+          <div class="receipt-sum-row total-highlight-row">
+            <span>TỔNG CỘNG THANH TOÁN:</span>
+            <strong id="billFinalAmount">0 ₫</strong>
+          </div>
+          <div class="receipt-sum-row" id="billCashDetailsRow">
+            <span>Tiền khách đưa: <strong id="billReceivedAmount">0 ₫</strong></span>
+            <span>Tiền thối lại: <strong id="billChangeDue" style="color: #16a34a;">0 ₫</strong></span>
+          </div>
+        </div>
+
+        <div id="billCustomerNoteBox" style="margin-top: 12px; display: none; font-size: 0.85rem; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border-left: 3px solid #cbd5e1;">
+          <strong>Ghi chú:</strong> <span id="billCustomerNoteText"></span>
+        </div>
+
+        <div class="bill-receipt-footer">
+          <p>Cảm ơn quý khách đã dùng bữa tại nhà hàng!</p>
+          <p style="font-size: 0.78rem; color: #94a3b8;">Hẹn gặp lại quý khách lần sau</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeBillDetailModal()">Đóng</button>
+        <button type="button" class="btn-primary" onclick="printCurrentBill()">
+          <i class="fa-solid fa-print"></i> In Hóa Đơn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: OPEN SHIFT (MỞ CA LÀM VIỆC)         -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="openShiftModal">
+    <div class="admin-modal" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-door-open" style="color: #16a34a;"></i>
+          <h3>Mở Ca Làm Việc Mới</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeStartShiftModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="openShiftForm" onsubmit="submitOpenShift(event)">
+        <div class="modal-body">
+          <div class="alert-info-box">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              <strong>Quy trình mở ca:</strong> Nhập chính xác số tiền mặt có sẵn trong két để hệ thống đối soát chính xác doanh thu và kiểm đếm cuối ca.
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label for="openShiftCashierInput"><i class="fa-solid fa-user-tie"></i> Thu ngân phụ trách ca (*):</label>
+            <input type="text" id="openShiftCashierInput" class="form-control" value="Quản Lý Thu Ngân" required>
+          </div>
+
+          <div class="form-group">
+            <label><i class="fa-solid fa-clock"></i> Thời gian bắt đầu mở ca:</label>
+            <div id="openShiftStartTimeDisplay" style="font-size: 1rem; font-weight: 700; color: #0f172a; padding: 8px 12px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0;">
+              --:--
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="openShiftInitialCashInput">
+              <i class="fa-solid fa-cash-register"></i> Tiền mặt ban đầu sẵn có trong két (VNĐ) (*):
+            </label>
+            <input type="number" id="openShiftInitialCashInput" class="form-control" value="1000000" min="0" step="10000" required oninput="onInitialCashInput(this.value)">
+            
+            <!-- Quick preset buttons -->
+            <div class="cash-preset-buttons" style="margin-top: 8px;">
+              <button type="button" class="btn-preset" onclick="setInitialCashPreset(0)">0 ₫</button>
+              <button type="button" class="btn-preset" onclick="setInitialCashPreset(500000)">500.000 ₫</button>
+              <button type="button" class="btn-preset active" onclick="setInitialCashPreset(1000000)">1.000.000 ₫</button>
+              <button type="button" class="btn-preset" onclick="setInitialCashPreset(2000000)">2.000.000 ₫</button>
+            </div>
+            <div id="initialCashTextWords" class="amount-in-words">Bằng chữ: Một triệu đồng</div>
+          </div>
+
+          <div class="form-group">
+            <label for="openShiftNoteInput"><i class="fa-solid fa-pen-to-square"></i> Ghi chú đầu ca:</label>
+            <textarea id="openShiftNoteInput" class="form-control" rows="2" placeholder="Ví dụ: Tiền lẻ mệnh giá nhỏ 50k, 20k đầy đủ..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeStartShiftModal()">Hủy Bỏ</button>
+          <button type="submit" class="btn-success" id="confirmOpenShiftBtn">
+            <i class="fa-solid fa-check"></i> Xác Nhận Mở Ca
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CLOSE SHIFT (CHỐT CA LÀM VIỆC)       -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="closeShiftModal">
+    <div class="admin-modal" style="max-width: 720px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-flag-checkered" style="color: #ea580c;"></i>
+          <h3>Báo Cáo Chốt Ca Làm Việc</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeCloseShiftModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="closeShiftForm" onsubmit="submitCloseShift(event)">
+        <div class="modal-body" style="max-height: 75vh;">
+          <!-- 1. SHIFT HEADER OVERVIEW -->
+          <div class="shift-summary-banner">
+            <div class="shift-banner-row">
+              <div><strong>Thu ngân chốt ca:</strong> <span id="csCashierName">...</span></div>
+              <div><strong>Thời gian ca:</strong> <span id="csTimeRange">...</span></div>
+            </div>
+          </div>
+
+          <!-- 2. SYSTEM RECORDED TOTALS (4 CARDS) -->
+          <div class="cs-metrics-grid">
+            <div class="cs-metric-card">
+              <span class="cs-label">Tiền ban đầu trong két:</span>
+              <strong class="cs-val" id="csInitialCashDisplay">0 ₫</strong>
+            </div>
+            <div class="cs-metric-card highlight-metric">
+              <span class="cs-label">Tổng thu nhập của ca:</span>
+              <strong class="cs-val text-orange" id="csTotalRevDisplay">0 ₫</strong>
+            </div>
+            <div class="cs-metric-card">
+              <span class="cs-label">Tổng tiền tài khoản (CK):</span>
+              <strong class="cs-val text-blue" id="csTransferRevDisplay">0 ₫</strong>
+            </div>
+            <div class="cs-metric-card">
+              <span class="cs-label">Tiền mặt từ hóa đơn:</span>
+              <strong class="cs-val text-green" id="csCashRevDisplay">0 ₫</strong>
+            </div>
+          </div>
+
+          <!-- Theoretical Cash Drawer Target -->
+          <div class="cs-target-box">
+            <i class="fa-solid fa-calculator"></i>
+            <div>
+              <span>Tiền mặt lý thuyết phải có trong két = (Tiền ban đầu + Tiền mặt thu được):</span>
+              <strong id="csExpectedCashDisplay">0 ₫</strong>
+            </div>
+          </div>
+
+          <!-- 3. CASH COUNTING ASSISTANT (KIỂM ĐẾM TIỀN MẶT THỰC TẾ) -->
+          <div class="denom-counting-section">
+            <div class="denom-header">
+              <div class="denom-title">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                <strong>Hỗ Trợ Kiểm Đếm Tiền Mặt Thực Tế Trong Két</strong>
+              </div>
+              <button type="button" class="btn-subtle" onclick="resetDenomCounters()">
+                <i class="fa-solid fa-rotate-left"></i> Đếm lại từ đầu
+              </button>
+            </div>
+
+            <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px;">
+              Nhập số lượng từng mệnh giá tờ tiền trong két để hệ thống tính ra tổng tiền thực tế:
+            </p>
+
+            <div class="denom-grid">
+              <!-- 500k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-500k">500.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="500000" id="denom_500000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_500000">0 ₫</span>
+              </div>
+              <!-- 200k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-200k">200.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="200000" id="denom_200000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_200000">0 ₫</span>
+              </div>
+              <!-- 100k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-100k">100.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="100000" id="denom_100000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_100000">0 ₫</span>
+              </div>
+              <!-- 50k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-50k">50.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="50000" id="denom_50000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_50000">0 ₫</span>
+              </div>
+              <!-- 20k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-20k">20.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="20000" id="denom_20000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_20000">0 ₫</span>
+              </div>
+              <!-- 10k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-10k">10.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="10000" id="denom_10000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_10000">0 ₫</span>
+              </div>
+              <!-- 5k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-small">5.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="5000" id="denom_5000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_5000">0 ₫</span>
+              </div>
+              <!-- 2k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-small">2.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="2000" id="denom_2000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_2000">0 ₫</span>
+              </div>
+              <!-- 1k -->
+              <div class="denom-row">
+                <span class="denom-tag tag-small">1.000 ₫</span>
+                <span class="denom-mul">x</span>
+                <input type="number" class="denom-qty-input" data-value="1000" id="denom_1000" min="0" value="0" oninput="calculateActualCashCount()">
+                <span class="denom-subtotal" id="subtotal_1000">0 ₫</span>
+              </div>
+            </div>
+
+            <!-- Manual direct cash input toggle -->
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem;">
+              <span>Hoặc tự nhập trực tiếp tổng tiền mặt kiểm đếm:</span>
+              <input type="number" id="manualActualCashInput" class="form-control-sm" style="width: 170px; text-align: right;" placeholder="Nhập tổng tiền thực" oninput="onManualActualCashInput(this.value)">
+            </div>
+          </div>
+
+          <!-- 4. RECONCILIATION RESULT & HAO HỤT (KẾT QUẢ ĐỐI SOÁT KÉT) -->
+          <div class="reconciliation-card" id="reconciliationCard">
+            <div class="recon-row">
+              <span>Tổng tiền mặt thực tế kiểm đếm trong két:</span>
+              <strong id="csActualCashDisplay" style="font-size: 1.15rem; color: #0f172a;">0 ₫</strong>
+            </div>
+            <div class="recon-row">
+              <span>Tổng tiền mặt phát sinh của ca (Tiền thực két - Tiền ban đầu):</span>
+              <strong id="csActualGeneratedDisplay" style="font-size: 1.05rem; color: #ea580c;">0 ₫</strong>
+            </div>
+            <div class="recon-divider"></div>
+            <div class="recon-status-box" id="csDifferenceStatusBox">
+              <!-- Dynamically populated: Khớp 100%, Thiếu (hao hụt), Thừa -->
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label for="closeShiftNoteInput"><i class="fa-solid fa-comment-dots"></i> Ghi chú bàn giao ca (lý do hao hụt nếu có):</label>
+            <textarea id="closeShiftNoteInput" class="form-control" rows="2" placeholder="Nhập ghi chú hoặc lý do nếu có chênh lệch tiền mặt..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeCloseShiftModal()">Hủy</button>
+          <button type="button" class="btn-secondary" onclick="printShiftDraft()">
+            <i class="fa-solid fa-print"></i> In Phiếu Ca
+          </button>
+          <button type="submit" class="btn-danger" id="confirmCloseShiftBtn">
+            <i class="fa-solid fa-lock"></i> Hoàn Tất Chốt Ca
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: SHIFT HISTORY (LỊCH SỬ CÁC CA ĐÃ CHỐT) -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="shiftHistoryModal">
+    <div class="admin-modal" style="max-width: 850px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-clock-rotate-left" style="color: #ea580c;"></i>
+          <h3>Lịch Sử Các Ca Làm Việc Đã Chốt</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeShiftHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã Ca</th>
+              <th>Thu Ngân</th>
+              <th>Thời Gian Ca</th>
+              <th>Tiền Đầu Ca</th>
+              <th>Doanh Thu Ca</th>
+              <th>Tiền Thực Két</th>
+              <th>Chênh Lệch</th>
+              <th style="text-align: right;">Chi Tiết</th>
+            </tr>
+          </thead>
+          <tbody id="shiftHistoryTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeShiftHistoryModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: SHIFT DETAIL REPORT (CHI TIẾT MỘT CA) -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="shiftDetailModal">
+    <div class="admin-modal" style="max-width: 680px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-file-invoice-dollar" style="color: #ea580c;"></i>
+          <h3 id="shiftDetailModalTitle">Chi Tiết Phiếu Chốt Ca</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeShiftDetailModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body" id="shiftDetailPrintArea" style="max-height: 75vh; overflow-y: auto;">
+        <!-- Populated dynamically by viewShiftDetails() -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeShiftDetailModal()">Đóng</button>
+        <button type="button" class="btn-primary" onclick="printShiftDetailReport()">
+          <i class="fa-solid fa-print"></i> In Phiếu Ca Này
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ADD / EDIT ADMIN ACCOUNT            -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="admin-modal" style="max-width: 540px;">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <i class="fa-solid fa-user-shield" style="color: #ea580c;"></i>
+          <h3 id="accountModalTitle">Thêm Tài Khoản Admin Mới</h3>
+        </div>
+        <button class="close-modal-btn" onclick="closeAccountModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="accountForm" onsubmit="submitAccountForm(event)">
+        <div class="modal-body">
+          <input type="hidden" id="accountFormMode" value="add">
+
+          <div class="form-group">
+            <label for="accUsernameInput"><i class="fa-solid fa-user"></i> Tên đăng nhập (*):</label>
+            <input type="text" id="accUsernameInput" class="form-control" placeholder="Ví dụ: admin_cs2" required>
+            <span class="sub-hint">Dùng để đăng nhập (viết liền không dấu, tối thiểu 3 ký tự).</span>
+          </div>
+
+          <div class="form-group">
+            <label for="accPasswordInput"><i class="fa-solid fa-key"></i> Mật khẩu (*):</label>
+            <input type="password" id="accPasswordInput" class="form-control" placeholder="Tối thiểu 4 ký tự..." required>
+            <span class="sub-hint" id="accPasswordHint" style="display: none; color: #ea580c;">Để trống nếu không muốn thay đổi mật khẩu.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="accFullNameInput"><i class="fa-solid fa-id-card"></i> Họ và tên người quản lý (*):</label>
+            <input type="text" id="accFullNameInput" class="form-control" placeholder="Ví dụ: Nguyễn Văn A (Quản lý CS2)" required>
+          </div>
+
+          <div class="form-group">
+            <label for="accStoreNameInput"><i class="fa-solid fa-store"></i> Tên Cửa Hàng / Chi Nhánh (*):</label>
+            <input type="text" id="accStoreNameInput" class="form-control" placeholder="Ví dụ: Chi Nhánh 2 - Cầu Giấy, Hà Nội" required>
+            <span class="sub-hint">Tên cửa hàng/chi nhánh này sẽ xuất hiện trên thông tin phiếu và báo cáo của admin đó.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="accRoleSelect"><i class="fa-solid fa-user-gear"></i> Vai trò phân quyền:</label>
+            <select id="accRoleSelect" class="form-control">
+              <option value="admin">Admin Cửa Hàng (Quản lý thực đơn, bàn ăn, mở/chốt ca)</option>
+              <option value="super_admin">Quản Trị Viên Toàn Quyền (Super Admin)</option>
+              <option value="cashier">Thu Ngân (Mở/chốt ca và thanh toán bàn)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeAccountModal()">Hủy</button>
+          <button type="submit" class="btn-primary" id="saveAccountBtn">
+            <i class="fa-solid fa-floppy-disk"></i> Lưu Tài Khoản
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="adminToastContainer"></div>
+
+  <!-- Socket.io & Admin Logic -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

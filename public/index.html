@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Menu Gọi Món - Nhà Hàng Ẩm Thực Việt</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-info">
+        <div class="brand-logo">
+          <i class="fa-solid fa-utensils"></i>
+        </div>
+        <div>
+          <h1 class="brand-name">Ẩm Thực Việt</h1>
+          <p class="brand-sub"><i class="fa-solid fa-qrcode"></i> Quét QR Gọi Món Tiện Lợi</p>
+        </div>
+      </div>
+
+      <div class="table-badge-box" id="tableBadgeBtn" title="Nhấn để đổi số bàn">
+        <span class="pulse-dot"></span>
+        <i class="fa-solid fa-chair"></i>
+        <span class="table-title" id="displayTableText">Bàn 01</span>
+        <i class="fa-solid fa-pen-to-square edit-icon"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="main-content">
+    <!-- SEARCH & FILTER SECTION -->
+    <section class="search-filter-section">
+      <div class="search-wrapper">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input 
+          type="text" 
+          id="searchInput" 
+          class="search-input" 
+          placeholder="Tìm món ăn, lẩu, nước uống..." 
+          autocomplete="off"
+        >
+        <button id="clearSearchBtn" class="clear-search-btn" aria-label="Xóa tìm kiếm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="sort-wrapper">
+        <label for="sortSelect" class="sort-label">
+          <i class="fa-solid fa-arrow-down-short-wide"></i> Sắp xếp:
+        </label>
+        <select id="sortSelect" class="sort-select">
+          <option value="default">✨ Mặc định</option>
+          <option value="price-asc">📉 Giá: Thấp ➜ Cao</option>
+          <option value="price-desc">📈 Giá: Cao ➜ Thấp</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- AI ASSISTANT BANNER CARD -->
+    <section class="ai-banner-card" id="aiBannerCard">
+      <div class="ai-banner-content">
+        <div class="ai-badge-pill">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> AI Tư Vấn Ẩm Thực
+        </div>
+        <h3 class="ai-banner-title">Hôm nay ăn gì? Chat với Trợ Lý AI!</h3>
+        <p class="ai-banner-desc">Nhắn ngân sách, số người, khẩu vị... AI gợi ý món và lên combo tức thì.</p>
+      </div>
+      <button class="btn-open-ai" id="openAiModalBtn">
+        <i class="fa-solid fa-comments"></i> Chat Với AI ✨
+      </button>
+    </section>
+
+    <!-- CATEGORIES TABS -->
+    <nav class="categories-nav" id="categoriesNav" aria-label="Danh mục món ăn">
+      <!-- Dynamic category tabs rendered by JS -->
+    </nav>
+
+    <!-- ACTIVE CATEGORY SUMMARY -->
+    <div class="section-title-wrap">
+      <h2 class="section-heading" id="currentCategoryTitle">Tất cả món ăn</h2>
+      <span class="item-count-badge" id="menuCountBadge">0 món</span>
+    </div>
+
+    <!-- FOOD LIST CONTAINER -->
+    <section class="food-grid" id="foodGrid">
+      <!-- Food cards rendered dynamically -->
+      <div class="loading-state">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <p>Đang tải thực đơn...</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING BOTTOM CART BAR (ALWAYS VISIBLE WHEN THERE ARE ITEMS) -->
+  <div class="bottom-cart-bar" id="bottomCartBar">
+    <div class="cart-bar-info">
+      <div class="cart-icon-wrapper">
+        <i class="fa-solid fa-bowl-food"></i>
+        <span class="cart-badge-count" id="cartTotalCount">0</span>
+      </div>
+      <div class="cart-text-group">
+        <span class="cart-status-text" id="cartStatusSummary">Đang chọn món</span>
+        <strong class="cart-total-price" id="cartBarTotal">0 ₫</strong>
+      </div>
+    </div>
+    <button class="view-cart-btn" id="openCartBtn">
+      <span>Xem Giỏ Hàng</span>
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+  </div>
+
+  <!-- CART MODAL / DRAWER -->
+  <div class="modal-backdrop" id="cartModalBackdrop">
+    <div class="cart-drawer" id="cartDrawer">
+      
+      <!-- Drawer Header -->
+      <div class="drawer-header">
+        <div class="drawer-title-box">
+          <h3 class="drawer-title"><i class="fa-solid fa-receipt"></i> Giỏ Hàng & Món Đã Đặt</h3>
+          <span class="drawer-table-pill" id="cartTablePill">Bàn 01</span>
+        </div>
+        <button class="close-drawer-btn" id="closeCartBtn" aria-label="Đóng">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="drawer-body">
+
+        <!-- GROUP 1: MÓN CHƯA ĐẶT (MỚI THÊM) -->
+        <div class="cart-group" id="pendingGroup">
+          <div class="group-header pending-header">
+            <div class="group-title">
+              <span class="status-indicator-pending"><i class="fa-solid fa-clock"></i></span>
+              <strong>Món Mới Chọn (Chờ gửi bếp)</strong>
+            </div>
+            <span class="badge-tag-pending" id="pendingCountTag">0 món</span>
+          </div>
+
+          <div class="cart-item-list" id="pendingItemsList">
+            <!-- Render pending items -->
+          </div>
+        </div>
+
+        <!-- GROUP 2: MÓN ĐÃ ĐẶT (KHÔNG BIẾN MẤT - CÓ DẤU TÍCH XANH) -->
+        <div class="cart-group" id="confirmedGroup">
+          <div class="group-header confirmed-header">
+            <div class="group-title">
+              <span class="status-indicator-confirmed"><i class="fa-solid fa-circle-check"></i></span>
+              <div>
+                <strong>Món Đã Đặt Cho Bàn</strong>
+                <p class="sub-text">Bếp đã nhận và đang chuẩn bị cho bạn</p>
+              </div>
+            </div>
+            <span class="badge-tag-confirmed" id="confirmedCountTag">0 món</span>
+          </div>
+
+          <div class="cart-item-list" id="confirmedItemsList">
+            <!-- Render confirmed items with green tick checkmark -->
+          </div>
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div class="cart-empty-state" id="cartEmptyState" style="display: none;">
+          <div class="empty-icon"><i class="fa-solid fa-utensils"></i></div>
+          <h4>Giỏ hàng đang trống</h4>
+          <p>Hãy chọn những món ăn hấp dẫn trong menu để gọi món nhé!</p>
+          <button class="btn-browse-menu" id="browseMenuBtn">Khám phá thực đơn</button>
+        </div>
+
+        <!-- CUSTOMER NOTE TO KITCHEN -->
+        <div class="customer-note-box" id="customerNoteWrapper">
+          <label for="orderNote" class="note-label">
+            <i class="fa-regular fa-comment-dots"></i> Ghi chú cho bếp (tuỳ chọn):
+          </label>
+          <input 
+            type="text" 
+            id="orderNote" 
+            class="note-input" 
+            placeholder="Ví dụ: Ít cay, không cho hành, đem nước trước..."
+          >
+        </div>
+      </div>
+
+      <!-- Drawer Footer -->
+      <div class="drawer-footer">
+        <!-- Billing Details -->
+        <div class="bill-summary-card">
+          <div class="bill-row" id="pendingSummaryRow">
+            <span>Món mới chọn:</span>
+            <span id="pendingSubtotal">0 ₫</span>
+          </div>
+          <div class="bill-row" id="confirmedSummaryRow">
+            <span>Món đã gọi trước đó:</span>
+            <span id="confirmedSubtotal">0 ₫</span>
+          </div>
+          <div class="bill-row total-row">
+            <span>Tổng cộng toàn bàn:</span>
+            <strong id="drawerGrandTotal">0 ₫</strong>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="drawer-actions">
+          <button class="btn-primary-order" id="submitOrderBtn">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span id="submitOrderBtnText">Gửi Đặt Món Ngay</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TABLE SELECTION MODAL -->
+  <div class="modal-backdrop" id="tableSelectModal">
+    <div class="custom-modal table-picker-modal">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-chair"></i> Chọn Số Bàn Của Bạn</h3>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Vui lòng chọn hoặc nhập số bàn bạn đang ngồi để nhà hàng phục vụ chính xác nhất:</p>
+        
+        <div class="quick-table-grid" id="quickTableGrid">
+          <!-- Table numbers 1 to 20 -->
+        </div>
+
+        <div class="custom-table-input-group">
+          <label for="customTableInput">Hoặc nhập số bàn khác:</label>
+          <div class="input-with-button">
+            <input type="text" id="customTableInput" placeholder="Ví dụ: 12, VIP1, Tầng 2...">
+            <button id="saveCustomTableBtn" class="btn-save-table">Xác nhận</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT SUCCESSFUL NOTIFICATION MODAL -->
+  <div class="modal-backdrop" id="paymentSuccessModal">
+    <div class="custom-modal success-modal">
+      <div class="success-icon-box">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3 class="success-title">Đã Thanh Toán Thành Công!</h3>
+      <p class="success-desc" id="paymentSuccessMessage">
+        Bàn của bạn đã được thanh toán hoàn tất. Cảm ơn quý khách đã dùng bữa tại nhà hàng!
+      </p>
+      
+      <div class="bill-receipt-preview" id="paymentReceiptPreview">
+        <!-- Rendered after admin payment -->
+      </div>
+
+      <button class="btn-success-close" id="closePaymentSuccessBtn">
+        <i class="fa-solid fa-rotate-right"></i> Bắt đầu lượt gọi món mới
+      </button>
+    </div>
+  </div>
+
+  <!-- AI ASSISTANT CHATBOT MODAL -->
+  <div class="modal-backdrop" id="aiAssistantModal">
+    <div class="custom-modal ai-modal ai-chat-modal">
+      <div class="ai-modal-header">
+        <div class="ai-title-wrap">
+          <div class="ai-header-icon">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <div>
+            <h3 class="ai-modal-title">Trợ Lý Ẩm Thực AI</h3>
+            <p class="ai-modal-subtitle">
+              <span class="online-indicator"></span> Trực tuyến • Hỏi bất kỳ điều gì về món ăn
+            </p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="closeAiModalBtn" aria-label="Đóng">&times;</button>
+      </div>
+
+      <!-- CHAT MESSAGES BODY -->
+      <div class="ai-chat-body" id="aiChatBody">
+        <div class="ai-messages-list" id="aiMessagesList">
+          <!-- Default Welcome Bubble -->
+          <div class="chat-msg ai-msg">
+            <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+            <div class="msg-bubble">
+              <p>Dạ chào bạn! 👋 Em là <strong>Trợ lý Ẩm thực AI</strong> của quán. Bạn muốn tìm món theo ngân sách, số người ăn hay khẩu vị gì cứ nhắn cho em nhé!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing Indicator (Hidden by default) -->
+        <div class="ai-typing-indicator" id="aiTypingIndicator" style="display: none;">
+          <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+          <div class="typing-bubble">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK SUGGESTION CHIPS -->
+      <div class="ai-quick-prompts-bar" id="aiQuickPromptsBar">
+        <button type="button" class="quick-prompt-chip" data-prompt="Gợi ý combo 200k cho 2 người thích ăn cay">
+          💰 200k cho 2 người (ăn cay)
+        </button>
+        <button type="button" class="quick-prompt-chip" data-prompt="Quán có món gì cay nồng ngon nhất?">
+          🌶️ Món gì cay ngon nhất?
+        </button>
+        <button type="button" class="quick-prompt-chip" data-prompt="Tư vấn set lẩu hoặc nướng cho 4 người">
+          🍲 Set lẩu/nướng 4 người
+        </button>
+        <button type="button" class="quick-prompt-chip" data-prompt="Món thanh đạm, ít dầu mỡ, không cay">
+          🥗 Thanh đạm, ít dầu mỡ
+        </button>
+      </div>
+
+      <!-- CHAT INPUT FOOTER -->
+      <form class="ai-chat-footer" id="aiChatForm" onsubmit="return false;">
+        <input 
+          type="text" 
+          id="aiChatInput" 
+          class="ai-chat-input" 
+          placeholder="Nhập câu hỏi, ngân sách, số người..." 
+          autocomplete="off"
+        >
+        <button type="button" class="ai-chat-send-btn" id="aiChatSendBtn" aria-label="Gửi">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Socket.io & App Logic -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
