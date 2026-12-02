@@ -323,9 +323,8 @@
                     <button class="btn-pill" id="pillYesterday" onclick="setQuickDate('yesterday')">Hôm qua</button>
                     <button class="btn-pill" id="pill7Days" onclick="setQuickDate('last7days')">7 ngày qua</button>
                   </div>
-                  <div class="date-picker-wrap">
-                    <i class="fa-regular fa-calendar"></i>
-                    <input type="date" id="revenueDateInput" class="form-control-sm" onchange="onRevenueDateChange()">
+                  <div class="date-picker-wrap" title="Chọn ngày xem báo cáo">
+                    <input type="date" id="revenueDateInput" class="date-input-clean" onchange="onRevenueDateChange()">
                   </div>
                 </div>
 
@@ -382,6 +381,97 @@
                 <span class="kpi-sub" id="kpiAvgBill">TB: 0 ₫ / đơn</span>
               </div>
             </div>
+          </div>
+
+          <!-- 3.5 BIỂU ĐỒ ĐƯỜNG DOANH THU TỪNG NGÀY (THEO TUẦN / THÁNG) -->
+          <div class="data-card revenue-chart-card" style="margin-top: 22px;">
+            <div class="chart-card-header">
+              <div class="chart-title-block">
+                <div class="card-header-title">
+                  <i class="fa-solid fa-chart-line" style="color: #ea580c;"></i>
+                  <h4>Biểu Đồ Doanh Thu Từng Ngày</h4>
+                </div>
+                <p class="section-desc" id="revenueChartRangeLabel" style="margin: 2px 0 0 0;">Đang tải dữ liệu...</p>
+              </div>
+
+              <div class="chart-controls-bar">
+                <div class="chart-mode-switch">
+                  <button type="button" class="btn-pill active" id="btnChartWeek" onclick="setRevenueChartMode('week')">
+                    <i class="fa-solid fa-calendar-week"></i> Theo Tuần
+                  </button>
+                  <button type="button" class="btn-pill" id="btnChartMonth" onclick="setRevenueChartMode('month')">
+                    <i class="fa-solid fa-calendar-days"></i> Theo Tháng
+                  </button>
+                </div>
+
+                <!-- Week navigation -->
+                <div class="chart-nav-group" id="chartWeekControls">
+                  <button type="button" class="btn-chart-nav" onclick="shiftChartWeek(-1)" title="Tuần trước">
+                    <i class="fa-solid fa-chevron-left"></i> Tuần trước
+                  </button>
+                  <button type="button" class="btn-chart-nav btn-chart-current" onclick="resetChartToCurrent()">
+                    Tuần này
+                  </button>
+                  <button type="button" class="btn-chart-nav" onclick="shiftChartWeek(1)" title="Tuần sau">
+                    Tuần sau <i class="fa-solid fa-chevron-right"></i>
+                  </button>
+                </div>
+
+                <!-- Month picker & navigation -->
+                <div class="chart-nav-group" id="chartMonthControls" style="display: none;">
+                  <button type="button" class="btn-chart-nav" onclick="shiftChartMonth(-1)" title="Tháng trước">
+                    <i class="fa-solid fa-chevron-left"></i> Tháng trước
+                  </button>
+                  <div class="month-picker-pill">
+                    <i class="fa-regular fa-calendar-days" style="color: #ea580c; font-size: 0.85rem;"></i>
+                    <select id="chartMonthSelect" class="month-select-clean" onchange="onChartMonthChange()">
+                      <option value="01">Tháng 01</option>
+                      <option value="02">Tháng 02</option>
+                      <option value="03">Tháng 03</option>
+                      <option value="04">Tháng 04</option>
+                      <option value="05">Tháng 05</option>
+                      <option value="06">Tháng 06</option>
+                      <option value="07">Tháng 07</option>
+                      <option value="08">Tháng 08</option>
+                      <option value="09">Tháng 09</option>
+                      <option value="10">Tháng 10</option>
+                      <option value="11">Tháng 11</option>
+                      <option value="12">Tháng 12</option>
+                    </select>
+                    <span class="month-sep">/</span>
+                    <select id="chartYearSelect" class="month-select-clean" onchange="onChartMonthChange()">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+                  <button type="button" class="btn-chart-nav" onclick="shiftChartMonth(1)" title="Tháng sau">
+                    Tháng sau <i class="fa-solid fa-chevron-right"></i>
+                  </button>
+                  <button type="button" class="btn-chart-nav btn-chart-current" onclick="resetChartToCurrent()">
+                    Tháng này
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-summary-strip">
+              <div class="chart-sum-item">
+                <span>Tổng doanh thu kỳ:</span>
+                <strong id="chartPeriodTotal" style="color: #ea580c;">0 ₫</strong>
+              </div>
+              <div class="chart-sum-item">
+                <span>Trung bình / ngày:</span>
+                <strong id="chartPeriodAvg">0 ₫</strong>
+              </div>
+              <div class="chart-sum-item">
+                <span>Ngày cao nhất:</span>
+                <strong id="chartPeriodPeak" style="color: #16a34a;">--</strong>
+              </div>
+            </div>
+
+            <div class="revenue-chart-body" id="revenueLineChartWrapper">
+              <div id="revenueLineChartContainer"></div>
+            </div>
+            <div class="chart-tooltip" id="revenueChartTooltip" style="display: none;"></div>
           </div>
 
           <!-- 4. DANH SÁCH MÓN ĐÃ BÁN TRONG KỲ (SOLD ITEMS LIST) -->

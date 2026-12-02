@@ -946,7 +946,7 @@ let currentShiftData = null;
 let currentShiftSummary = null;
 let shiftsHistoryList = [];
 let revenueFilterMode = 'day'; // 'day' | 'shift' | 'all'
-let selectedRevenueDate = new Date().toISOString().slice(0, 10);
+let selectedRevenueDate = toLocalDateKey(new Date());
 let selectedRevenueShiftId = 'current';
 let currentBillViewing = null;
 let currentShiftViewing = null;
@@ -989,6 +989,7 @@ async function loadRevenueHistory() {
     renderShiftWidget();
     populateShiftFilterDropdown();
     applyRevenueFilters();
+    renderRevenueLineChart();
   } catch (err) {
     console.error('Error loading history:', err);
   }
@@ -1163,10 +1164,10 @@ function setQuickDate(type) {
   document.getElementById('pill7Days').classList.toggle('active', type === 'last7days');
 
   if (type === 'today') {
-    selectedRevenueDate = now.toISOString().slice(0, 10);
+    selectedRevenueDate = toLocalDateKey(now);
   } else if (type === 'yesterday') {
-    const yest = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    selectedRevenueDate = yest.toISOString().slice(0, 10);
+    const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    selectedRevenueDate = toLocalDateKey(yest);
   } else if (type === 'last7days') {
     selectedRevenueDate = 'last7days';
   }
@@ -1219,10 +1220,10 @@ function applyRevenueFilters() {
       filteredBills = paymentHistoryData.filter(b => b.paidAt && new Date(b.paidAt).getTime() >= sevenDaysAgo);
       statusText = '7 ngày qua gần nhất';
     } else {
-      filteredBills = paymentHistoryData.filter(b => b.paidAt && b.paidAt.startsWith(selectedRevenueDate));
+      filteredBills = paymentHistoryData.filter(b => b.paidAt && toLocalDateKey(b.paidAt) === selectedRevenueDate);
       const parts = selectedRevenueDate.split('-');
       const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : selectedRevenueDate;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = toLocalDateKey(new Date());
       statusText = (selectedRevenueDate === todayStr) ? `Hôm nay (${formattedDate})` : `Ngày ${formattedDate}`;
     }
   } else if (revenueFilterMode === 'shift') {
@@ -1396,6 +1397,433 @@ function renderHistoryTable(history) {
     `;
   }).join('');
 }
+
+// 6.5 DAILY REVENUE LINE CHART (WEEKLY / MONTHLY)
+let revenueChartMode = 'week'; // 'week' | 'month'
+let chartWeekOffset = 0; // 0 = tuần hiện tại
+let chartSelectedMonth = (() => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+})();
+
+function toLocalDateKey(dateInput) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatCompactVND(amount) {
+  const val = Number(amount || 0);
+  if (val === 0) return '0';
+  if (val >= 1000000) {
+    const tr = val / 1000000;
+    return (Number.isInteger(tr) ? tr : tr.toFixed(1).replace(/\.0$/, '')) + 'tr';
+  }
+  if (val >= 1000) {
+    const k = val / 1000;
+    return (Number.isInteger(k) ? k : k.toFixed(1).replace(/\.0$/, '')) + 'k';
+  }
+  return String(val);
+}
+
+function syncMonthPickerSelects() {
+  if (!/^\d{4}-\d{2}$/.test(chartSelectedMonth)) {
+    const now = new Date();
+    chartSelectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+  const [yStr, mStr] = chartSelectedMonth.split('-');
+  const monthSelect = document.getElementById('chartMonthSelect');
+  const yearSelect = document.getElementById('chartYearSelect');
+
+  if (yearSelect) {
+    const curYear = new Date().getFullYear();
+    const minY = Math.min(curYear - 3, Number(yStr));
+    const maxY = Math.max(curYear + 1, Number(yStr));
+    if (yearSelect.options.length === 0 || !Array.from(yearSelect.options).some(o => o.value === yStr)) {
+      let opts = '';
+      for (let y = maxY; y >= minY; y--) {
+        opts += `<option value="${y}">${y}</option>`;
+      }
+      yearSelect.innerHTML = opts;
+    }
+    yearSelect.value = yStr;
+  }
+
+  if (monthSelect) {
+    monthSelect.value = mStr;
+  }
+}
+
+function setRevenueChartMode(mode) {
+  revenueChartMode = mode;
+  const btnW = document.getElementById('btnChartWeek');
+  const btnM = document.getElementById('btnChartMonth');
+  const weekCtrl = document.getElementById('chartWeekControls');
+  const monthCtrl = document.getElementById('chartMonthControls');
+
+  if (btnW) btnW.classList.toggle('active', mode === 'week');
+  if (btnM) btnM.classList.toggle('active', mode === 'month');
+  if (weekCtrl) weekCtrl.style.display = mode === 'week' ? 'inline-flex' : 'none';
+  if (monthCtrl) monthCtrl.style.display = mode === 'month' ? 'inline-flex' : 'none';
+
+  syncMonthPickerSelects();
+  renderRevenueLineChart();
+}
+
+function shiftChartWeek(delta) {
+  chartWeekOffset += delta;
+  renderRevenueLineChart();
+}
+
+function shiftChartMonth(delta) {
+  const [yStr, mStr] = chartSelectedMonth.split('-');
+  const d = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
+  chartSelectedMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  syncMonthPickerSelects();
+  renderRevenueLineChart();
+}
+
+function onChartMonthChange() {
+  const monthSelect = document.getElementById('chartMonthSelect');
+  const yearSelect = document.getElementById('chartYearSelect');
+  if (monthSelect && yearSelect && monthSelect.value && yearSelect.value) {
+    chartSelectedMonth = `${yearSelect.value}-${monthSelect.value}`;
+    renderRevenueLineChart();
+  }
+}
+
+function resetChartToCurrent() {
+  if (revenueChartMode === 'week') {
+    chartWeekOffset = 0;
+  } else {
+    const now = new Date();
+    chartSelectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    syncMonthPickerSelects();
+  }
+  renderRevenueLineChart();
+}
+
+function buildChartDaysList() {
+  const todayKey = toLocalDateKey(new Date());
+  const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const weekdayFull = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+  if (revenueChartMode === 'week') {
+    const now = new Date();
+    const dayOfWeek = now.getDay(); // 0 (CN) .. 6 (T7)
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + chartWeekOffset * 7);
+
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const key = toLocalDateKey(d);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      days.push({
+        key,
+        axisLabel: `${weekdayShort[d.getDay()]} (${dd}/${mm})`,
+        shortDate: `${dd}/${mm}`,
+        fullDateLabel: `${weekdayFull[d.getDay()]}, ${dd}/${mm}/${yyyy}`,
+        isToday: key === todayKey
+      });
+    }
+    const rangeLabel = `Tuần từ ${days[0].shortDate} đến ${days[6].shortDate}/${monday.getFullYear()}${chartWeekOffset === 0 ? ' (Tuần này)' : ''}`;
+    return { days, rangeLabel };
+  }
+
+  // Month mode
+  syncMonthPickerSelects();
+  const [yStr, mStr] = chartSelectedMonth.split('-');
+  const year = Number(yStr);
+  const monthIdx = Number(mStr) - 1;
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+
+  const days = [];
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, monthIdx, day);
+    const key = toLocalDateKey(d);
+    const dd = String(day).padStart(2, '0');
+    const mm = String(monthIdx + 1).padStart(2, '0');
+    days.push({
+      key,
+      axisLabel: dd,
+      shortDate: `${dd}/${mm}`,
+      fullDateLabel: `${weekdayFull[d.getDay()]}, ${dd}/${mm}/${year}`,
+      isToday: key === todayKey
+    });
+  }
+  const rangeLabel = `Tháng ${String(monthIdx + 1).padStart(2, '0')}/${year} (${daysInMonth} ngày)`;
+  return { days, rangeLabel };
+}
+
+function computeNiceMaxY(rawMax) {
+  if (!rawMax || rawMax <= 0) return 1000000;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
+  const normalized = rawMax / magnitude;
+  const steps = [1, 1.2, 1.6, 2, 2.4, 3.2, 4, 4.8, 6, 8, 10];
+  const step = steps.find(s => normalized <= s) || 10;
+  return Math.round(step * magnitude);
+}
+
+let currentChartPoints = [];
+
+function renderRevenueLineChart() {
+  const container = document.getElementById('revenueLineChartContainer');
+  if (!container) return;
+
+  const { days, rangeLabel } = buildChartDaysList();
+  const rangeEl = document.getElementById('revenueChartRangeLabel');
+  if (rangeEl) rangeEl.textContent = rangeLabel;
+
+  // Aggregate daily revenue from paymentHistoryData (local calendar date)
+  const dailyMap = {};
+  (paymentHistoryData || []).forEach(bill => {
+    if (!bill.paidAt) return;
+    const key = toLocalDateKey(bill.paidAt);
+    if (!key) return;
+    if (!dailyMap[key]) dailyMap[key] = { revenue: 0, count: 0 };
+    dailyMap[key].revenue += Number(bill.finalAmount || 0);
+    dailyMap[key].count += 1;
+  });
+
+  const series = days.map(d => ({
+    ...d,
+    revenue: dailyMap[d.key] ? dailyMap[d.key].revenue : 0,
+    count: dailyMap[d.key] ? dailyMap[d.key].count : 0
+  }));
+
+  // Summary metrics
+  const totalPeriodRev = series.reduce((sum, s) => sum + s.revenue, 0);
+  const avgPerDay = series.length > 0 ? Math.round(totalPeriodRev / series.length) : 0;
+  let peakDay = series[0];
+  series.forEach(s => {
+    if (s.revenue > peakDay.revenue) peakDay = s;
+  });
+
+  const totalEl = document.getElementById('chartPeriodTotal');
+  const avgEl = document.getElementById('chartPeriodAvg');
+  const peakEl = document.getElementById('chartPeriodPeak');
+  if (totalEl) totalEl.textContent = formatVND(totalPeriodRev);
+  if (avgEl) avgEl.textContent = formatVND(avgPerDay);
+  if (peakEl) {
+    peakEl.textContent = peakDay && peakDay.revenue > 0
+      ? `${peakDay.shortDate} (${formatVND(peakDay.revenue)})`
+      : 'Chưa có doanh thu';
+  }
+
+  // SVG dimensions & padding
+  const W = 880;
+  const H = 280;
+  const padL = 62;
+  const padR = 26;
+  const padT = 28;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const rawMax = Math.max(...series.map(s => s.revenue), 0);
+  const maxY = computeNiceMaxY(rawMax);
+  const gridSteps = 4;
+
+  // Compute point coordinates
+  const n = series.length;
+  const stepX = n > 1 ? plotW / (n - 1) : plotW;
+  const points = series.map((item, idx) => {
+    const x = n > 1 ? padL + idx * stepX : padL + plotW / 2;
+    const y = padT + plotH - (item.revenue / maxY) * plotH;
+    return { ...item, idx, x, y };
+  });
+  currentChartPoints = points;
+
+  // Gridlines & Y labels
+  let gridHtml = '';
+  for (let i = 0; i <= gridSteps; i++) {
+    const val = (maxY / gridSteps) * i;
+    const y = padT + plotH - (val / maxY) * plotH;
+    gridHtml += `
+      <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="${i === 0 ? 'chart-axis-line' : 'chart-grid-line'}" />
+      <text x="${padL - 10}" y="${y + 4}" class="chart-y-label">${formatCompactVND(val)}</text>
+    `;
+  }
+
+  // Line & Area SVG paths
+  const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const baseY = padT + plotH;
+  const areaPath = points.length > 0
+    ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${baseY} L ${points[0].x.toFixed(1)} ${baseY} Z`
+    : '';
+
+  // X-axis labels, value tags, and dots
+  let xLabelsHtml = '';
+  let dotsHtml = '';
+  let valLabelsHtml = '';
+  let lastValTagX = -Infinity;
+
+  points.forEach((p, idx) => {
+    const showXLabel = revenueChartMode === 'week' || n <= 15 || idx === 0 || idx === n - 1 || (idx + 1) % 2 === 1 || p.isToday;
+    if (showXLabel) {
+      xLabelsHtml += `<text x="${p.x.toFixed(1)}" y="${H - 12}" class="chart-x-label ${p.isToday ? 'is-today' : ''}">${p.axisLabel}</text>`;
+    }
+
+    const canPlaceTag = p.revenue > 0 && (revenueChartMode === 'week' || (p.x - lastValTagX >= 42) || (peakDay && p.key === peakDay.key));
+    if (canPlaceTag) {
+      const labelY = Math.max(14, p.y - 11);
+      valLabelsHtml += `<text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" class="chart-point-val-label">${formatCompactVND(p.revenue)}</text>`;
+      lastValTagX = p.x;
+    }
+
+    const r = p.revenue > 0 ? 5 : 3;
+    const dotClass = `chart-dot ${p.revenue > 0 ? 'has-revenue' : ''} ${p.isToday ? 'is-today' : ''}`;
+    dotsHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" class="${dotClass}" id="chartDot_${idx}" />`;
+  });
+
+  container.innerHTML = `
+    <svg
+      viewBox="0 0 ${W} ${H}"
+      class="revenue-svg-chart"
+      id="revenueSvgChart"
+      onmousemove="handleRevenueChartPointer(event)"
+      onclick="handleRevenueChartPointer(event)"
+      ontouchstart="handleRevenueChartPointer(event)"
+      ontouchmove="handleRevenueChartPointer(event)"
+      onmouseleave="hideRevenueChartTooltip()"
+    >
+      <defs>
+        <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ea580c" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="#ea580c" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+
+      ${gridHtml}
+
+      <line x1="0" y1="${padT}" x2="0" y2="${baseY}" class="chart-hover-guide" id="chartHoverGuide" />
+
+      ${areaPath ? `<path d="${areaPath}" fill="url(#revAreaGrad)" />` : ''}
+      ${linePath ? `<path d="${linePath}" class="chart-line-path" />` : ''}
+
+      ${xLabelsHtml}
+      ${valLabelsHtml}
+      ${dotsHtml}
+
+      <!-- Transparent overlay covering the entire plot area so pointer/touch tracks seamlessly across every day -->
+      <rect x="${padL - 14}" y="0" width="${plotW + 28}" height="${H}" fill="transparent" />
+    </svg>
+  `;
+
+  hideRevenueChartTooltip();
+}
+
+function handleRevenueChartPointer(e) {
+  const svg = document.getElementById('revenueSvgChart');
+  if (!svg || !currentChartPoints || currentChartPoints.length === 0) return;
+
+  let clientX = null;
+  if (e.touches && e.touches.length > 0) {
+    clientX = e.touches[0].clientX;
+  } else if (e.changedTouches && e.changedTouches.length > 0) {
+    clientX = e.changedTouches[0].clientX;
+  } else if (typeof e.clientX === 'number') {
+    clientX = e.clientX;
+  }
+  if (clientX === null) return;
+
+  const svgRect = svg.getBoundingClientRect();
+  if (!svgRect.width) return;
+
+  const svgX = ((clientX - svgRect.left) / svgRect.width) * 880;
+  if (svgX < 42) {
+    hideRevenueChartTooltip();
+    return;
+  }
+
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < currentChartPoints.length; i++) {
+    const dist = Math.abs(currentChartPoints[i].x - svgX);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+  }
+
+  showRevenueChartTooltip(bestIdx);
+}
+
+function showRevenueChartTooltip(idx) {
+  const p = currentChartPoints[idx];
+  const svg = document.getElementById('revenueSvgChart');
+  const card = document.querySelector('.revenue-chart-card');
+  const tooltip = document.getElementById('revenueChartTooltip');
+  const guide = document.getElementById('chartHoverGuide');
+  if (!p || !svg || !card || !tooltip) return;
+
+  // Highlight active dot
+  document.querySelectorAll('.chart-dot').forEach((dot, i) => {
+    const pt = currentChartPoints[i];
+    if (!pt) return;
+    dot.setAttribute('r', i === idx ? '7' : (pt.revenue > 0 ? '5' : '3'));
+  });
+
+  if (guide) {
+    guide.setAttribute('x1', p.x.toFixed(1));
+    guide.setAttribute('x2', p.x.toFixed(1));
+    guide.style.opacity = '1';
+  }
+
+  const svgRect = svg.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  const scaleX = svgRect.width / 880;
+  const scaleY = svgRect.height / 280;
+
+  let leftPx = (svgRect.left - cardRect.left) + p.x * scaleX;
+  const topPx = (svgRect.top - cardRect.top) + p.y * scaleY;
+
+  // Clamp horizontally inside chart card so edge days never clip
+  const minLeft = 95;
+  const maxLeft = Math.max(minLeft, card.clientWidth - 95);
+  leftPx = Math.max(minLeft, Math.min(maxLeft, leftPx));
+
+  // Flip tooltip below the dot when near the top of the chart (prevents vertical clipping)
+  const relativeSvgY = p.y * scaleY;
+  tooltip.classList.toggle('tooltip-below', relativeSvgY < 85);
+
+  tooltip.innerHTML = `
+    <div class="chart-tooltip-date">${p.fullDateLabel}${p.isToday ? ' (Hôm nay)' : ''}</div>
+    <div class="chart-tooltip-val">${formatVND(p.revenue)}</div>
+    <div class="chart-tooltip-bills">${p.count} hóa đơn hoàn tất</div>
+  `;
+  tooltip.style.left = `${leftPx}px`;
+  tooltip.style.top = `${topPx}px`;
+  tooltip.style.display = 'block';
+}
+
+function hideRevenueChartTooltip() {
+  const tooltip = document.getElementById('revenueChartTooltip');
+  const guide = document.getElementById('chartHoverGuide');
+  if (tooltip) tooltip.style.display = 'none';
+  if (guide) guide.style.opacity = '0';
+
+  document.querySelectorAll('.chart-dot').forEach((dot, i) => {
+    const pt = currentChartPoints[i];
+    if (pt) {
+      dot.setAttribute('r', pt.revenue > 0 ? '5' : '3');
+    }
+  });
+}
+
+// Close chart tooltip when tapping outside the chart on POS touchscreens
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('revenueLineChartWrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    hideRevenueChartTooltip();
+  }
+});
 
 // 7. BILL DETAIL MODAL
 function viewBillDetail(paymentId) {
